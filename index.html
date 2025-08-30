@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CineSnap — Movie Booking</title>
+  <style>
+    :root{
+      --bg: #0f1724;
+      --card: #0b1220;
+      --muted: #9aa4b2;
+      --glass: rgba(255,255,255,0.04);
+      --accent: #22d3ee;
+      --radius: 12px;
+      --glass-2: rgba(255,255,255,0.03);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#08101b 0%, #07121a 100%);color:#e6eef6;min-height:100vh}
+
+    header{display:flex;align-items:center;gap:18px;padding:22px 40px}
+    .logo{display:flex;align-items:center;gap:12px}
+    .logo .mark{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;font-weight:700;color:#05232a}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:4px 0 0;color:var(--muted);font-size:13px}
+
+    main{padding:24px 40px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+
+    .movie-card{background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:0 6px 18px rgba(2,6,23,0.6);transition:transform .18s ease, box-shadow .18s ease}
+    .movie-card:hover{transform:translateY(-6px);box-shadow:0 12px 32px rgba(2,6,23,0.7)}
+    .poster{height:360px;background-size:cover;background-position:center}
+    .meta{padding:14px}
+    .meta h3{margin:0;font-size:16px}
+    .meta p{margin:6px 0 0;color:var(--muted);font-size:13px}
+    .meta .row{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:600}
+    .btn.primary{background:linear-gradient(90deg,#22d3ee,#7c3aed);color:#042028}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+
+    .filters{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+    .search{flex:1;display:flex;background:var(--glass);padding:10px;border-radius:10px;gap:8px;border:1px solid rgba(255,255,255,0.03)}
+    .search input{flex:1;background:transparent;border:0;outline:none;color:inherit}
+
+    /* color chips */
+    .chip{display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border-radius:999px;font-size:13px;background:var(--glass-2);border:1px solid rgba(255,255,255,0.03);cursor:pointer}
+
+    /* Booking drawer */
+    .drawer{position:fixed;right:20px;bottom:20px;background:linear-gradient(180deg,#071624, #041017);width:360px;border-radius:16px;padding:16px;box-shadow:0 12px 36px rgba(2,6,23,0.7);transform:translateY(20px);transition:transform .2s ease,opacity .2s ease;opacity:0}
+    .drawer.show{transform:translateY(0);opacity:1}
+    .drawer h4{margin:0 0 6px}
+    .seats-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+    .seat-pill{background:rgba(255,255,255,0.04);padding:8px 10px;border-radius:8px;font-size:13px}
+    .total{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+
+    /* Modal for seat selection */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(1,6,12,0.6);display:none;align-items:center;justify-content:center}
+    .modal-backdrop.show{display:flex}
+    .modal{background:linear-gradient(180deg,#071326,#03101a);width:920px;border-radius:14px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,0.7)}
+    .modal .top{display:flex;gap:18px}
+    .modal .left{flex:1}
+    .screen{height:18px;background:linear-gradient(90deg,#7c3aed,#22d3ee);border-radius:8px;margin-bottom:12px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#041021}
+    .seats{display:grid;grid-template-columns:repeat(12,1fr);gap:8px;padding:8px}
+    .seat{padding:8px;border-radius:6px;text-align:center;cursor:pointer;font-weight:700}
+    .seat.reg{background:#1d4ed8;color:white}
+    .seat.pre{background:#7c3aed;color:white}
+    .seat.vip{background:#b91c1c;color:white}
+    .seat.selected{background:#fde68a;color:#1f2937}
+    .row-label{color:var(--muted);font-size:12px;text-align:center}
+
+    .movie-gallery{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
+    .movie-thumb{width:120px;height:70px;border-radius:8px;background-size:cover;background-position:center;border:2px solid rgba(255,255,255,0.03);cursor:pointer}
+
+    footer{padding:24px 40px;color:var(--muted);font-size:13px}
+
+    /* responsive */
+    @media (max-width:980px){
+      .modal{width:92%}
+      .drawer{right:12px;left:12px;width:auto}
+    }
+
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <div class="mark">CS</div>
+      <div>
+        <h1>CineSnap</h1>
+        <p class="lead">Pick a movie • Choose seats • Confirm</p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="filters">
+      <div class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden style="opacity:.8"><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.6"></circle></svg>
+        <input id="searchInput" placeholder="Search movies, genres or actors" />
+      </div>
+      <div class="chip" onclick="filterBy('all')">All</div>
+      <div class="chip" onclick="filterBy('action')">Action</div>
+      <div class="chip" onclick="filterBy('drama')">Drama</div>
+      <div class="chip" onclick="filterBy('sci')">Sci-Fi</div>
+    </div>
+
+    <section class="grid" id="moviesGrid">
+      <!-- Movie cards injected by JS -->
+    </section>
+  </main>
+
+  <div class="drawer" id="drawer">
+    <h4>Booking Summary</h4>
+    <div id="drawerMovie">—</div>
+    <div class="seats-list" id="drawerSeats"></div>
+    <div class="total">
+      <div class="muted">Total</div>
+      <div id="drawerTotal" style="font-weight:700">₹0</div>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:8px">
+      <button class="btn primary" id="confirmBtn" onclick="confirmBooking()">Confirm</button>
+      <button class="btn ghost" onclick="clearSelection()">Clear</button>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modal">
+    <div class="modal">
+      <div class="top">
+        <div class="left">
+          <div class="screen">SCREEN</div>
+          <div style="display:flex;align-items:center;gap:12px;justify-content:space-between">
+            <div style="display:flex;gap:8px;align-items:center">
+              <div class="row-label">Row</div>
+            </div>
+            <div style="color:var(--muted);font-size:13px">Click seats to toggle. Pricing: <span style="color:#1d4ed8">Reg</span> / <span style="color:#7c3aed">Pre</span> / <span style="color:#b91c1c">VIP</span></div>
+          </div>
+
+          <div id="seatsArea" class="seats"></div>
+        </div>
+        <div style="width:320px;flex-shrink:0;padding-left:12px">
+          <h3 id="modalTitle">—</h3>
+          <p id="modalInfo" style="color:var(--muted);margin-top:6px">—</p>
+
+          <div style="margin-top:14px">
+            <div style="font-size:13px;color:var(--muted)">Selected</div>
+            <div id="selectedPills" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
+
+            <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+              <div style="color:var(--muted)">Total</div>
+              <div id="modalTotal" style="font-weight:800">₹0</div>
+            </div>
+
+            <div style="margin-top:14px">
+              <button class="btn primary" style="width:100%" onclick="bookNow()">Book Seats</button>
+              <button class="btn ghost" style="width:100%;margin-top:8px" onclick="closeModal()">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <div style="font-size:13px;color:var(--muted)">Other show posters</div>
+        <div id="thumbs" class="movie-gallery"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Built for demo • Images are placeholders from picsum.photos / unsplash
+  </footer>
+
+  <script>
+    // Sample movie data
+    const MOVIES = [
+      {id:1,title:'Inception (2D)', genre:'sci', color:'#1d4ed8', price:{reg:150,pre:250,vip:350}, img:'https://images.unsplash.com/photo-1517604931442-5f7d0bff02f8?auto=format&fit=crop&w=800&q=60'},
+      {id:2,title:'Interstellar (IMAX)', genre:'sci', color:'#7c3aed', price:{reg:180,pre:300,vip:420}, img:'https://images.unsplash.com/photo-1510070009289-b5bc34383727?auto=format&fit=crop&w=800&q=60'},
+      {id:3,title:'Dune: Part Two', genre:'sci', color:'#b91c1c', price:{reg:160,pre:280,vip:400}, img:'https://images.unsplash.com/photo-1505685296765-3a2736de412f?auto=format&fit=crop&w=800&q=60'},
+      {id:4,title:'Jawan', genre:'action', color:'#0ea5a4', price:{reg:140,pre:220,vip:300}, img:'https://images.unsplash.com/photo-1534438327276-c77c3f8a1f85?auto=format&fit=crop&w=800&q=60'},
+      {id:5,title:'RRR (Re-release)', genre:'drama', color:'#fb923c', price:{reg:130,pre:210,vip:290}, img:'https://images.unsplash.com/photo-1517607644701-03b0f129e6d7?auto=format&fit=crop&w=800&q=60'}
+    ];
+
+    const ROWS = 'ABCDEFGH'.split('');
+    const COLS = Array.from({length:12},(_,i)=>i+1);
+    const ROW_TIER = r => (['A','B','C','D'].includes(r)?'reg':(['E','F'].includes(r)?'pre':'vip'));
+
+    // state
+    let selected = new Set();
+    let activeMovie = null;
+
+    const moviesGrid = document.getElementById('moviesGrid');
+    const searchInput = document.getElementById('searchInput');
+
+    function renderMovies(list){
+      moviesGrid.innerHTML='';
+      list.forEach(m=>{
+        const card = document.createElement('article');
+        card.className='movie-card';
+        card.innerHTML = `
+          <div class="poster" style="background-image:url(${m.img})"></div>
+          <div class="meta">
+            <h3>${m.title}</h3>
+            <p>${m.genre.toUpperCase()} • ₹${m.price.reg} - ₹${m.price.vip}</p>
+            <div class="row">
+              <div style="display:flex;gap:8px">
+                <div class="chip" style="background:${m.color};color:#041021;border:0">Book</div>
+                <div class="chip" onclick='openModal(${m.id})' style="background:transparent;border:1px solid rgba(255,255,255,0.04)">Select Seats</div>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button class="btn primary" onclick='openModal(${m.id})'>Seats</button>
+              </div>
+            </div>
+          </div>
+        `;
+        moviesGrid.appendChild(card);
+      })
+    }
+
+    function filterBy(tag){
+      if(tag==='all') renderMovies(MOVIES);
+      else renderMovies(MOVIES.filter(m=>m.genre===tag));
+    }
+
+    searchInput.addEventListener('input', (e)=>{
+      const q = e.target.value.toLowerCase().trim();
+      if(!q) return renderMovies(MOVIES);
+      const filtered = MOVIES.filter(m=>m.title.toLowerCase().includes(q) || m.genre.toLowerCase().includes(q));
+      renderMovies(filtered);
+    });
+
+    // modal logic
+    const modal = document.getElementById('modal');
+    const seatsArea = document.getElementById('seatsArea');
+    const selectedPills = document.getElementById('selectedPills');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalInfo = document.getElementById('modalInfo');
+    const modalTotal = document.getElementById('modalTotal');
+    const thumbs = document.getElementById('thumbs');
+
+    const drawer = document.getElementById('drawer');
+    const drawerMovie = document.getElementById('drawerMovie');
+    const drawerSeats = document.getElementById('drawerSeats');
+    const drawerTotal = document.getElementById('drawerTotal');
+
+    function openModal(id){
+      activeMovie = MOVIES.find(m=>m.id===id);
+      selected.clear();
+      renderSeats();
+      modalTitle.textContent = activeMovie.title;
+      modalInfo.textContent = `Pricing: Reg ₹${activeMovie.price.reg} • Pre ₹${activeMovie.price.pre} • VIP ₹${activeMovie.price.vip}`;
+      modalTotal.textContent = '₹0';
+      // thumbnails
+      thumbs.innerHTML='';
+      MOVIES.filter(m=>m.id!==id).forEach(m=>{
+        const d = document.createElement('div');
+        d.className='movie-thumb';
+        d.style.backgroundImage = `url(${m.img})`;
+        d.onclick = ()=>{ closeModal(); openModal(m.id); }
+        thumbs.appendChild(d);
+      })
+      modal.classList.add('show');
+      modal.style.display='flex';
+      modal.parentElement.classList.add('show');
+    }
+
+    function closeModal(){
+      modal.parentElement.classList.remove('show');
+      modal.classList.remove('show');
+      modal.style.display='none';
+    }
+
+    function renderSeats(){
+      seatsArea.innerHTML='';
+      ROWS.forEach(r=>{
+        COLS.forEach(c=>{
+          const code = r+c;
+          const tier = ROW_TIER(r);
+          const el = document.createElement('div');
+          el.className = `seat ${tier}`;
+          el.textContent = code;
+          // random disabled simulation for demo
+          if(Math.random() < 0.08) { el.style.opacity=0.35; el.style.cursor='not-allowed'; el.dataset.disabled='1'}
+          el.onclick = ()=>{ if(el.dataset.disabled) return; toggleSeat(el,code); }
+          seatsArea.appendChild(el);
+        })
+      })
+      updateSelectedUI();
+    }
+
+    function toggleSeat(el, code){
+      if(selected.has(code)) selected.delete(code);
+      else selected.add(code);
+      updateSelectedUI();
+      // visual
+      if(selected.has(code)) el.classList.add('selected'); else el.classList.remove('selected');
+    }
+
+    function updateSelectedUI(){
+      selectedPills.innerHTML='';
+      let total=0;
+      [...selected].sort().forEach(s=>{
+        const pill = document.createElement('div');
+        pill.className='seat-pill';
+        pill.textContent = s;
+        selectedPills.appendChild(pill);
+        const tier = ROW_TIER(s[0]);
+        total += activeMovie.price[tier];
+      })
+      modalTotal.textContent = `₹${total}`;
+      // update drawer preview
+      updateDrawer();
+    }
+
+    function bookNow(){
+      if(selected.size===0){ alert('Select at least one seat.'); return }
+      // add to booking summary (drawer)
+      drawerMovie.textContent = activeMovie.title;
+      drawerSeats.innerHTML='';
+      [...selected].forEach(s=>{
+        const d = document.createElement('div'); d.className='seat-pill'; d.textContent=s; drawerSeats.appendChild(d);
+      })
+      let tot=0; [...selected].forEach(s=>tot+=activeMovie.price[ROW_TIER(s[0])]);
+      drawerTotal.textContent = `₹${tot}`;
+      drawer.classList.add('show');
+      closeModal();
+    }
+
+    function updateDrawer(){
+      // keep drawer small preview while modal open
+      const preview = document.getElementById('drawerSeats');
+      preview.innerHTML='';
+      [...selected].slice(0,4).forEach(s=>{ const d=document.createElement('div'); d.className='seat-pill'; d.textContent=s; preview.appendChild(d); })
+    }
+
+    function confirmBooking(){
+      if(drawerSeats.children.length===0){ alert('No booking in summary.'); return }
+      alert('Booking confirmed for ' + drawerMovie.textContent + '\nTotal: ' + drawerTotal.textContent);
+      clearSelection();
+    }
+
+    function clearSelection(){
+      selected.clear();
+      drawer.classList.remove('show');
+      drawerMovie.textContent='—';
+      drawerSeats.innerHTML='';
+      drawerTotal.textContent='₹0';
+    }
+
+    // close modal on backdrop click
+    document.getElementById('modal').addEventListener('click', e=>{ if(e.target.id==='modal') closeModal(); })
+
+    // initial render
+    renderMovies(MOVIES);
+  </script>
+</body>
+</html>
